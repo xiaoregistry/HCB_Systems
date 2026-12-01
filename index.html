@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Room Bookshelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Public+Sans:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical circulation desk
+   IDEA: the date-stamped due slip glued inside a library book
+   PICTURE: the desk itself: lending form beside live loan slips with stamped due dates
+   COLOUR+TYPE: plain white page, #015b53 teal band and buttons, red only for overdue; Literata titles, Public Sans body, Courier Prime stamps
+   LAYOUT: blue band with counts, then desk (lend | loans), then the book catalogue */
+:root{color-scheme:light;
+--bg:#ffffff;--paper:#ffffff;--ink:#14221f;--mute:#5a6b67;
+--line:#dbe5e3;--band:#015b53;--accent:#015b53;
+--red:#b8281f;--redbg:#fdecea;--amber:#8a5700;--amberbg:#fff3d6;
+--ok:#015b53;--okbg:#e3f1ef;--btn:#015b53;--btnink:#ffffff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#f3f6fb;padding-bottom:clamp(20px,3vw,36px)}
+h1{font:700 clamp(32px,5vw,46px)/1.05 Literata,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+h2{font:700 24px/1.15 Literata,Georgia,serif;margin:0 0 14px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:end}
+.top p{margin:0;opacity:.88}
+.sync{font-size:13px;opacity:.85}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:22px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.2);border-radius:12px;overflow:hidden}
+.stat{background:var(--band);padding:14px 18px}
+.stat b{display:block;font:700 clamp(28px,4vw,40px)/1.05 Literata,Georgia,serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;opacity:.85}
+.stat.hot b{color:#ffd0cb}
+.desk{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.pri{background:var(--btn);color:var(--btnink)}
+.wide{width:100%;margin-top:16px}
+.ghost{background:var(--bg);border-color:var(--line);color:var(--ink)}
+.link{background:none;border:0;color:var(--mute);padding:6px 8px;font-weight:500;min-height:40px}
+.link:hover{color:var(--red)}
+.err{color:var(--red);font-size:14px;min-height:1.4em;margin:8px 0 0}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tools input{max-width:260px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slip{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;margin-bottom:10px;background:var(--bg)}
+.slip.overdue{border-left-color:var(--red)}.slip.soon{border-left-color:var(--amber)}.slip.returned{border-left-color:var(--ok)}
+.stamp{font-family:"Courier Prime",monospace;text-align:center;border:2px solid currentColor;border-radius:6px;padding:6px 4px;color:var(--accent);transform:rotate(-2deg)}
+.stamp small{display:block;font-size:13px;font-weight:700}.stamp strong{font-size:19px;white-space:nowrap}
+.overdue .stamp{color:var(--red)}.soon .stamp{color:var(--amber)}.returned .stamp{color:var(--ok)}
+.t{font-weight:700;font-size:17px;line-height:1.3}
+.meta{color:var(--mute);font-size:14px}
+.who{margin-top:4px}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.p-overdue{background:var(--redbg);color:var(--red)}.p-soon{background:var(--amberbg);color:var(--amber)}.p-out{background:#e3f1ef;color:var(--accent)}.p-returned{background:var(--okbg);color:var(--ok)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.cat{border-top:1px solid var(--line)}
+.addbook{display:grid;grid-template-columns:120px minmax(0,2fr) minmax(0,1.5fr) 90px auto;gap:10px;align-items:end;margin-bottom:18px}
+.addbook label{margin-top:0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.zero{color:var(--red);font-weight:700}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.setgrid{display:grid;grid-template-columns:minmax(0,200px) auto;gap:10px;align-items:end}
+.setgrid label{margin-top:0}
+.modal{position:fixed;inset:0;background:rgba(8,12,24,.55);display:none;place-items:center;padding:16px;z-index:10}
+.modal.on{display:grid}
+.box{background:var(--bg);color:var(--ink);border-radius:16px;padding:24px;max-width:440px;width:100%;border:1px solid var(--line)}
+.box h2{margin-bottom:6px}
+.fine{font-size:18px;font-weight:700;margin:12px 0 0}
+.mbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:12px;display:none;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 32px);z-index:11;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.toast.on{display:flex}
+.toast button{background:transparent;color:inherit;border:1px solid currentColor;min-height:36px;padding:4px 12px}
+@media(prefers-reduced-motion:no-preference){.toast.on{animation:up .2s ease-out}}
+@keyframes up{from{opacity:0;translate:0 8px}}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.addbook{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addbook .full{grid-column:1/-1}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.slip{grid-template-columns:minmax(0,1fr);gap:10px}.stamp{justify-self:start;transform:none;padding:4px 12px}.act{align-items:flex-start;text-align:left}.btns{justify-content:flex-start}.tools input{max-width:none}.setgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Study Room Bookshelf</h1></div>
+    <div style="text-align:right"><div id="today"></div></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sTitles">–</b><span>Book titles</span></div>
+    <div class="stat"><b id="sOut">–</b><span>On loan now</span></div>
+    <div class="stat hot"><b id="sOver">–</b><span>Overdue</span></div>
+    <div class="stat"><b id="sShelf">–</b><span>Copies on shelf</span></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap desk">
+  <form class="card" id="lend" novalidate>
+    <h2>Lend a book</h2>
+    <label for="fBook">Book</label>
+    <select id="fBook"></select>
+    <label for="fName">Borrower’s name</label>
+    <input id="fName" autocomplete="off" placeholder="Full name">
+    <label for="fContact">Contact <span class="meta">(phone, email or class)</span></label>
+    <input id="fContact" autocomplete="off" placeholder="Optional">
+    <div class="row2">
+      <div><label for="fBorrowed">Borrowed</label><input type="date" id="fBorrowed"></div>
+      <div><label for="fDue">Due back</label><input type="date" id="fDue"></div>
+    </div>
+    <button class="pri wide" type="submit">Lend book</button>
+    <p class="err" id="lendErr" role="alert"></p>
+    <p class="note" id="periodNote"></p>
+  </form>
+
+  <section aria-labelledby="loansH">
+    <h2 id="loansH">Loans</h2>
+    <div class="tools">
+      <div class="chips" id="chips"></div>
+      <input type="search" id="q" placeholder="Search title or borrower" aria-label="Search loans">
+    </div>
+    <div id="loans"></div>
+    <div class="tools" style="margin-top:6px">
+      <p class="note" id="sampleNote" hidden style="margin:0">The books and loans here are sample records so you can try the desk. <button class="link" id="clearSample" type="button" style="color:var(--accent)">Remove sample records</button></p>
+      <button class="ghost" id="copyCsv" type="button">Copy loans as CSV</button>
+    </div>
+  </section>
+</div></section>
+
+<section class="band cat"><div class="wrap">
+  <h2>Books</h2>
+  <form class="addbook" id="addBook" novalidate>
+    <div><label for="bCode">Book ID</label><input id="bCode" placeholder="Auto"></div>
+    <div class="full"><label for="bTitle">Title</label><input id="bTitle" placeholder="Book title"></div>
+    <div><label for="bAuthor">Author</label><input id="bAuthor" placeholder="Author"></div>
+    <div><label for="bCopies">Copies</label><input id="bCopies" type="number" min="1" max="999" value="1" inputmode="numeric"></div>
+    <div class="full"><button class="pri" type="submit" style="width:100%">Add book</button></div>
+  </form>
+  <p class="err" id="bookErr" role="alert" style="margin-top:-10px"></p>
+  <div class="tools"><span class="meta" id="bookCount"></span><input type="search" id="bq" placeholder="Search books" aria-label="Search books"></div>
+  <table class="stack"><thead><tr><th>ID</th><th>Title</th><th>Author</th><th class="n">Copies</th><th class="n">Out</th><th class="n">On shelf</th><th></th></tr></thead><tbody id="books"></tbody></table>
+
+</div></section>
+</main>
+
+<div class="modal" id="retModal" role="dialog" aria-modal="true" aria-labelledby="retH"><div class="box">
+  <h2 id="retH">Return book</h2>
+  <div id="retInfo" class="meta"></div>
+  <label for="rDate">Returned on</label><input type="date" id="rDate">
+  <p class="fine" id="rFine"></p>
+  <div class="mbtns"><button class="ghost" type="button" data-close>Cancel</button><button class="pri" type="button" id="rOk">Confirm return</button></div>
+</div></div>
+
+<div class="modal" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askH"><div class="box">
+  <h2 id="askH">Are you sure?</h2><p id="askText" class="meta"></p>
+  <div class="mbtns"><button class="ghost" type="button" data-close>Cancel</button><button class="pri" type="button" id="askOk" style="background:var(--red);color:#fff">Delete</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo" hidden>Undo</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const today=()=>iso(new Date());
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
+const ms=s=>{const[y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,(m||1)-1,d||1)};
+const diff=(a,b)=>Math.round((ms(b)-ms(a))/864e5);
+const addDays=(s,n)=>new Date(ms(s)+n*864e5).toISOString().slice(0,10);
+const fmt=s=>okDate(s)?new Date(ms(s)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
+const short=s=>okDate(s)?new Date(ms(s)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}):'?';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+const S={books:[],loans:[],set:{loanDays:14}};
+let db=null,canWrite=true,loaded=false,filter='active',q='',bq='';
+const LK='library-loans-v1';
+const START_BOOKS=[{"id": "HCB001", "code": "HCB-001", "title": "FUEL CELL FUNDAMENTALS Third Edition", "author": "Wiley", "copies": 1, "added": "2026-12-01"}, {"id": "HCB002", "code": "HCB-002", "title": "FUEL CELLS, Principle, Design, and Analysis", "author": "Shripad Revankar & Pradip Majumdar", "copies": 1, "added": "2026-12-01"}, {"id": "HCB003", "code": "HCB-003", "title": "FUEL CELL SYSTEMS EXPLAINED 3RD Edition", "author": "ANDREW L.DICKS & DAVID A.J.RAND", "copies": 1, "added": "2026-12-01"}, {"id": "HCB004", "code": "HCB-004", "title": "Plastic Forming Processes", "author": "Maurice Reyne", "copies": 1, "added": "2026-12-01"}, {"id": "HCB005", "code": "HCB-005", "title": "SIX EASY PIECES", "author": "RICHARD P.FEYNMAN", "copies": 1, "added": "2026-12-01"}, {"id": "HCB006", "code": "HCB-006", "title": "Rethinkg Engineering Education", "author": "Edward Crawley, Johan Malmqvist, Soren Ostlund & Doris Brodeur", "copies": 1, "added": "2026-12-01"}, {"id": "HCB007", "code": "HCB-007", "title": "A Comprehensive Approach to Digital Manufacturing", "author": "Arif Sirinterlikci & Yalcin Ertekin", "copies": 1, "added": "2026-12-01"}, {"id": "HCB008", "code": "HCB-008", "title": "ELECTRIC POWERTRAIN", "author": "JOHN G.HAYES & G.ABAS GOODARZI", "copies": 1, "added": "2026-12-01"}, {"id": "HCB009", "code": "HCB-009", "title": "Fuel Cell Science and Engineering Vol.1", "author": "Detlef Stolten & Bernd Emonts", "copies": 1, "added": "2026-12-01"}];
+
+const days=()=>Math.max(1,Math.min(365,parseInt(S.set.loanDays)||14));
+const status=l=>{if(l.returned)return'returned';const d=diff(l.due,today());if(d>0)return'overdue';if(d>=-2)return'soon';return'out'};
+const late=l=>Math.max(0,diff(l.due,l.returned||today()));
+const outOf=id=>S.loans.filter(l=>l.bookId===id&&!l.returned).length;
+const avail=b=>Math.max(0,(parseInt(b.copies)||1)-outOf(b.id));
+const byCode=(a,b)=>String(a.code).localeCompare(String(b.code),undefined,{numeric:true});
+
+/* ---------- storage ---------- */
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({books:S.books,loans:S.loans,set:S.set}))}catch(e){}}
+function handleErr(e){const c=e&&e.code;
+  if(c==='invalid_argument'||c==='not_granted'){canWrite=false;render();toast('You can view this desk but not change it.')}
+  else if(c==='quota_exceeded')toast('Storage is full. Delete old returned loans to make room.');
+  else toast('Couldn’t save. Please try again.')}
+async function put(col,id,data){
+  if(!canWrite){toast('You can view this desk but not change it.');return false}
+  if(db){try{await db.collection(col).doc(id).set(data);return true}catch(e){handleErr(e);return false}}
+  if(col==='settings')S.set={...S.set,...data};
+  else{const a=S[col],i=a.findIndex(x=>x.id===id),row={...data,id};if(i>=0)a[i]=row;else a.push(row)}
+  saveLocal();render();return true}
+async function del(col,id){
+  if(!canWrite){toast('You can view this desk but not change it.');return false}
+  if(db){try{await db.collection(col).doc(id).delete();return true}catch(e){handleErr(e);return false}}
+  S[col]=S[col].filter(x=>x.id!==id);saveLocal();render();return true}
+const strip=o=>{const{id,...r}=o;return r};
+
+/* ---------- render ---------- */
+function render(){renderStats();renderSelect();renderLoans();renderBooks()}
+function renderStats(){
+  const act=S.loans.filter(l=>!l.returned);
+  $('#sTitles').textContent=loaded?S.books.length:'–';
+  $('#sOut').textContent=loaded?act.length:'–';
+  $('#sOver').textContent=loaded?act.filter(l=>status(l)==='overdue').length:'–';
+  $('#sShelf').textContent=loaded?S.books.reduce((n,b)=>n+avail(b),0):'–';
+  $('#periodNote').textContent=`Due date fills in as ${plural(days(),'day')} after borrowing.`;
+  $('#sampleNote').hidden=!(canWrite&&(S.books.some(b=>b.sample)||S.loans.some(l=>l.sample)));
+}
+function renderSelect(){
+  const sel=$('#fBook'),v=sel.value;
+  sel.innerHTML=`<option value="">${S.books.length?'Choose a book…':'Add a book below first'}</option>`+
+    S.books.slice().sort(byCode).map(b=>{const a=avail(b);return`<option value="${esc(b.id)}"${a?'':' disabled'}>${esc(b.code)} · ${esc(b.title)} ${a?`(${a} on shelf)`:'(all out)'}</option>`}).join('');
+  const keep=S.books.find(b=>b.id===v&&avail(b));sel.value=keep?v:'';
+}
+function renderLoans(){
+  const c={active:0,overdue:0,returned:0,all:S.loans.length};
+  for(const l of S.loans){const s=status(l);if(s==='returned')c.returned++;else{c.active++;if(s==='overdue')c.overdue++}}
+  const names={active:'On loan',overdue:'Overdue',returned:'Returned',all:'All'};
+  $('#chips').innerHTML=Object.keys(names).map(k=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filter===k}">${names[k]} ${c[k]}</button>`).join('');
+  const box=$('#loans');
+  if(!loaded){box.innerHTML='<div class="empty">Loading loans…</div>';return}
+  let list=S.loans.filter(l=>{const s=status(l);return filter==='all'||(filter==='active'?s!=='returned':filter==='overdue'?s==='overdue':s==='returned')});
+  if(q){const k=q.toLowerCase();list=list.filter(l=>[l.title,l.author,l.code,l.borrower,l.contact].some(x=>String(x||'').toLowerCase().includes(k)))}
+  list.sort((a,b)=>{const ra=!!a.returned,rb=!!b.returned;if(ra!==rb)return ra?1:-1;return ra?ms(b.returned)-ms(a.returned):ms(a.due)-ms(b.due)});
+  if(!list.length){box.innerHTML=`<div class="empty">${q?'No loans match your search.':filter==='overdue'?'Nothing overdue. Every book is on time.':filter==='returned'?'No returns yet.':'No books are out right now. Use the form to lend one.'}</div>`;return}
+  const t=today();
+  box.innerHTML=list.map(l=>{
+    const s=status(l),lt=late(l);let stamp,pill;
+    if(s==='returned'){
+      stamp=`<small>Returned</small><strong>${short(l.returned)}</strong>`;
+      pill=lt?`<span class="pill p-overdue">Returned ${plural(lt,'day')} late</span>`:'<span class="pill p-returned">Returned on time</span>';
+    }else{
+      stamp=`<small>Due</small><strong>${short(l.due)}</strong>`;const left=diff(t,l.due);
+      pill=s==='overdue'?`<span class="pill p-overdue">${plural(lt,'day')} overdue</span>`
+        :`<span class="pill p-${s}">${left===0?'Due today':'Due in '+plural(left,'day')}</span>`;
+    }
+    const btns=canWrite?(s==='returned'?`<button class="link" type="button" data-del="${esc(l.id)}">Delete</button>`
+      :`<button class="link" type="button" data-renew="${esc(l.id)}" style="color:var(--accent)">Renew</button><button class="pri" type="button" data-ret="${esc(l.id)}">Return</button>`):'';
+    return`<article class="slip ${s}"><div class="stamp">${stamp}</div>
+      <div><div class="t">${esc(l.title)}</div><div class="meta">${esc(l.code)}${l.author?' · '+esc(l.author):''}</div>
+      <div class="who">${esc(l.borrower)}${l.contact?` <span class="meta">· ${esc(l.contact)}</span>`:''}</div>
+      <div class="meta">Borrowed ${esc(fmt(l.borrowed))} · due ${esc(fmt(l.due))}</div></div>
+      <div class="act">${pill}<div class="btns">${btns}</div></div></article>`}).join('');
+}
+function renderBooks(){
+  let list=S.books.slice().sort(byCode);
+  if(bq){const k=bq.toLowerCase();list=list.filter(b=>[b.code,b.title,b.author].some(x=>String(x||'').toLowerCase().includes(k)))}
+  $('#bookCount').textContent=loaded?`${plural(S.books.length,'title')}, ${plural(S.books.reduce((n,b)=>n+(parseInt(b.copies)||1),0),'copy').replace('copys','copies')}`:'';
+  $('#addBook').hidden=!canWrite;
+  $('#books').innerHTML=list.length?list.map(b=>{const a=avail(b);return`<tr><td>${esc(b.code)}</td><td><b>${esc(b.title)}</b></td><td>${esc(b.author)}</td>
+    <td class="n">${esc(parseInt(b.copies)||1)}</td><td class="n">${outOf(b.id)}</td><td class="n${a?'':' zero'}">${a}</td>
+    <td class="n">${canWrite?`<button class="link" type="button" data-delb="${esc(b.id)}">Delete</button>`:''}</td></tr>`}).join('')
+    :`<tr><td colspan="7" class="meta">${loaded?(bq?'No books match.':'No books yet. Add your first one above.'):'Loading…'}</td></tr>`;
+}
+
+/* ---------- toast & modals ---------- */
+let tt,undoFn=null;
+function toast(msg,undo){$('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').hidden=!undo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:4000)}
+$('#toastUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('on');if(f)f()});
+const open=m=>{m.classList.add('on');setTimeout(()=>m.querySelector('input,button.pri')?.focus(),30)};
+const close=()=>document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))close()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+let askFn=null;
+function ask(title,text,fn){$('#askH').textContent=title;$('#askText').textContent=text;askFn=fn;open($('#askModal'))}
+$('#askOk').addEventListener('click',()=>{const f=askFn;askFn=null;close();if(f)f()});
+
+let retId=null;
+function retFine(){const l=S.loans.find(x=>x.id===retId);if(!l)return;const d=$('#rDate').value;
+  if(!okDate(d)){$('#rFine').textContent='Choose the return date.';return}
+  const lt=Math.max(0,diff(l.due,d));$('#rFine').textContent=lt?`Returned ${plural(lt,'day')} late`:'Returned on time';
+  $('#rFine').style.color=lt?'var(--red)':'var(--ok)'}
+function openReturn(id){const l=S.loans.find(x=>x.id===id);if(!l)return;retId=id;
+  $('#retInfo').textContent=`“${l.title}” borrowed by ${l.borrower} on ${fmt(l.borrowed)}, due ${fmt(l.due)}.`;
+  $('#rDate').value=today();$('#rDate').min=l.borrowed||'';retFine();open($('#retModal'))}
+$('#rDate').addEventListener('input',retFine);
+$('#rOk').addEventListener('click',async()=>{const l=S.loans.find(x=>x.id===retId);const d=$('#rDate').value;if(!l||!okDate(d))return;
+  if(ms(d)<ms(l.borrowed)){$('#rFine').textContent='Return date can’t be before the borrow date.';$('#rFine').style.color='var(--red)';return}
+  const before=strip(l),lt=Math.max(0,diff(l.due,d));close();
+  if(await put('loans',l.id,{...before,returned:d}))
+    toast(`“${l.title}” returned${lt?` · ${plural(lt,'day')} late`:''}`,()=>put('loans',l.id,before))});
+
+/* ---------- events ---------- */
+$('#fBorrowed').addEventListener('change',()=>{if(okDate($('#fBorrowed').value))$('#fDue').value=addDays($('#fBorrowed').value,days())});
+$('#lend').addEventListener('submit',async e=>{e.preventDefault();const er=m=>{$('#lendErr').textContent=m};
+  const b=S.books.find(x=>x.id===$('#fBook').value),name=$('#fName').value.trim(),contact=$('#fContact').value.trim(),bd=$('#fBorrowed').value,dd=$('#fDue').value;
+  if(!b)return er('Choose a book to lend.');if(!avail(b))return er('All copies of this book are out.');
+  if(!name)return er('Enter the borrower’s name.');if(!okDate(bd)||!okDate(dd))return er('Enter both dates.');
+  if(ms(dd)<ms(bd))return er('The due date can’t be before the borrow date.');er('');
+  const id=uid('L');
+  if(await put('loans',id,{bookId:b.id,code:b.code,title:b.title,author:b.author||'',borrower:name,contact,borrowed:bd,due:dd,returned:null,fine:null,created:new Date().toISOString()})){
+    toast(`Lent “${b.title}” to ${name}, due ${fmt(dd)}`,()=>del('loans',id));
+    $('#fName').value='';$('#fContact').value='';$('#fBook').value='';if(filter!=='active'){filter='active';renderLoans()}}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderLoans()}});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim();renderLoans()});
+$('#bq').addEventListener('input',e=>{bq=e.target.value.trim();renderBooks()});
+$('#loans').addEventListener('click',async e=>{
+  const r=e.target.closest('[data-ret]'),n=e.target.closest('[data-renew]'),d=e.target.closest('[data-del]');
+  if(r)openReturn(r.dataset.ret);
+  if(n){const l=S.loans.find(x=>x.id===n.dataset.renew);if(!l)return;const before=strip(l);
+    const nd=addDays(ms(l.due)>ms(today())?l.due:today(),days());
+    if(await put('loans',l.id,{...before,due:nd}))toast(`Renewed “${l.title}”, now due ${fmt(nd)}`,()=>put('loans',l.id,before))}
+  if(d){const l=S.loans.find(x=>x.id===d.dataset.del);if(l)ask('Delete this loan record?',`“${l.title}” borrowed by ${l.borrower}. This removes it from the history.`,()=>del('loans',l.id))}});
+$('#books').addEventListener('click',e=>{const d=e.target.closest('[data-delb]');if(!d)return;const b=S.books.find(x=>x.id===d.dataset.delb);if(!b)return;
+  if(outOf(b.id))return toast(`Can’t delete: ${plural(outOf(b.id),'copy').replace('copys','copies')} still on loan.`);
+  ask('Delete this book?',`${b.code} · ${b.title}. Past loan records stay in the history.`,()=>del('books',b.id))});
+$('#addBook').addEventListener('submit',async e=>{e.preventDefault();const er=m=>{$('#bookErr').textContent=m};
+  const title=$('#bTitle').value.trim(),author=$('#bAuthor').value.trim(),copies=parseInt($('#bCopies').value)||0;let code=$('#bCode').value.trim();
+  if(!title)return er('Enter the book title.');if(copies<1||copies>999)return er('Copies must be between 1 and 999.');
+  if(!code){let n=S.books.length+1;while(S.books.some(b=>b.code===`B-${String(n).padStart(3,'0')}`))n++;code=`B-${String(n).padStart(3,'0')}`}
+  if(S.books.some(b=>String(b.code).toLowerCase()===code.toLowerCase()))return er(`Book ID ${code} is already used.`);er('');
+  const id=uid('B');
+  if(await put('books',id,{code,title,author,copies,added:today()})){toast(`Added ${code} · ${title}`,()=>del('books',id));
+    ['#bCode','#bTitle','#bAuthor'].forEach(s=>$(s).value='');$('#bCopies').value=1;$('#bTitle').focus()}});
+$('#clearSample').addEventListener('click',()=>ask('Remove sample records?','This deletes every sample book and loan. Anything you added yourself stays.',async()=>{
+  for(const l of S.loans.filter(x=>x.sample))await del('loans',l.id);
+  for(const b of S.books.filter(x=>x.sample))await del('books',b.id);toast('Sample records removed')}));
+$('#copyCsv').addEventListener('click',async()=>{
+  const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+  const rows=[['Book ID','Title','Author','Borrower','Contact','Borrowed','Due','Returned','Status','Days late']]
+    .concat(S.loans.slice().sort((a,b)=>ms(b.borrowed)-ms(a.borrowed)).map(l=>[l.code,l.title,l.author,l.borrower,l.contact,l.borrowed,l.due,l.returned||'',status(l),late(l)]));
+  try{await navigator.clipboard.writeText(rows.map(r=>r.map(cell).join(',')).join('\n'));toast(`Copied ${plural(S.loans.length,'loan')}. Paste into Excel or Google Sheets.`)}
+  catch(e){toast('Your browser blocked copying.')}});
+
+/* ---------- start ---------- */
+const sync=()=>{};
+$('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+$('#fBorrowed').value=today();$('#fDue').value=addDays(today(),days());
+render();
+function useLocal(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
+  if(d){S.books=d.books||[];S.loans=d.loans||[];S.set={...S.set,...(d.set||{})}}
+  else{S.books=START_BOOKS.map(x=>({...x}));saveLocal()}
+  loaded=true;sync('Saved in this browser only');$('#fDue').value=addDays(today(),days());render()}
+function listen(){
+  const got={books:0,loans:0,set:0};
+  const timer=setTimeout(()=>sync('Can’t reach saved records yet. Showing what has loaded.'),10000);
+  const done=(k,snap)=>{if(!snap.metadata.fromCache)got[k]=1;if(got.books&&got.loans&&got.set){clearTimeout(timer);sync('Saved online · updates live for everyone')}};
+  const fail=()=>{clearTimeout(timer);sync('Live updates stopped. Reload the page to reconnect.')};
+  db.collection('books').onSnapshot(s=>{S.books=s.docs.map(d=>({...d.data(),id:d.id}));done('books',s);render()},fail);
+  db.collection('loans').onSnapshot(s=>{S.loans=s.docs.map(d=>({...d.data(),id:d.id}));loaded=true;done('loans',s);render()},fail);
+  let first=true;
+  db.doc('settings/main').onSnapshot(d=>{if(d.exists)S.set={...S.set,...d.data()};done('set',d);
+    if(first&&!$('#fName').value)$('#fDue').value=addDays($('#fBorrowed').value||today(),days());first=false;render()},fail);
+}
+(async()=>{
+  let d=null;
+  try{if(window.claude&&typeof window.claude.use==='function')d=await window.claude.use('db')}catch(e){}
+  if(!d){useLocal();return}
+  db=d;listen();
+  try{const u=await window.claude.use('user');if(u&&typeof u.can==='function'){const w=await u.can('data.write');if(w===false){canWrite=false;sync('View only · ask the owner for edit access');render()}}}catch(e){}
+})();
+}
+</script>
+</body></html>
